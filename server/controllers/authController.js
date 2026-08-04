@@ -19,6 +19,10 @@ export const registerValidation = [
     .withMessage("Password must be at least 6 characters")
     .matches(/\d/)
     .withMessage("Password must contain at least one number"),
+  body("role")
+    .optional()
+    .isIn(["ADMIN", "EMPLOYEE", "SELLER"])
+    .withMessage("Role must be ADMIN, EMPLOYEE, or SELLER"),
 ];
 
 export const loginValidation = [
@@ -30,9 +34,9 @@ export const loginValidation = [
 ];
 
 /**
- * @desc    Register a new user
+ * @desc    Register a new user (Admin-only creation)
  * @route   POST /api/auth/register
- * @access  Public
+ * @access  Private (Admin only)
  */
 export const register = async (req, res, next) => {
   try {
@@ -49,7 +53,7 @@ export const register = async (req, res, next) => {
       });
     }
 
-    const { email, password } = req.body;
+    const { email, password, role } = req.body;
 
     // Check if user already exists
     const existingUser = await User.findOne({ email: email.toLowerCase() });
@@ -60,8 +64,19 @@ export const register = async (req, res, next) => {
       });
     }
 
+    // Determine role (default to EMPLOYEE if not provided)
+    const finalRole = role || "EMPLOYEE";
+
+    // Admin profiles are considered complete by default, others need verification
+    const isProfileComplete = finalRole === "ADMIN";
+
     // Create the user (password is hashed via pre-save hook)
-    const user = await User.create({ email, password });
+    const user = await User.create({
+      email,
+      password,
+      role: finalRole,
+      isProfileComplete,
+    });
 
     res.status(201).json({
       success: true,
@@ -69,6 +84,8 @@ export const register = async (req, res, next) => {
       user: {
         id: user._id,
         email: user.email,
+        role: user.role,
+        isProfileComplete: user.isProfileComplete,
         createdAt: user.createdAt,
       },
     });
@@ -117,6 +134,14 @@ export const login = async (req, res, next) => {
       });
     }
 
+    // Check if account is active
+    if (!user.isActive) {
+      return res.status(403).json({
+        success: false,
+        message: "Your account has been deactivated — contact admin",
+      });
+    }
+
     // Generate tokens
     const accessToken = generateAccessToken(user._id);
     const refreshToken = generateRefreshToken(user._id);
@@ -131,6 +156,9 @@ export const login = async (req, res, next) => {
       user: {
         id: user._id,
         email: user.email,
+        role: user.role,
+        isActive: user.isActive,
+        isProfileComplete: user.isProfileComplete,
         createdAt: user.createdAt,
       },
     });
@@ -167,13 +195,21 @@ export const refresh = async (req, res, next) => {
       });
     }
 
-    // Check user still exists
+    // Check user still exists and is active
     const user = await User.findById(decoded.id);
     if (!user) {
       clearRefreshTokenCookie(res);
       return res.status(401).json({
         success: false,
         message: "User no longer exists",
+      });
+    }
+
+    if (!user.isActive) {
+      clearRefreshTokenCookie(res);
+      return res.status(403).json({
+        success: false,
+        message: "Your account has been deactivated — contact admin",
       });
     }
 
@@ -219,6 +255,9 @@ export const getMe = async (req, res, next) => {
       user: {
         id: req.user._id,
         email: req.user.email,
+        role: req.user.role,
+        isActive: req.user.isActive,
+        isProfileComplete: req.user.isProfileComplete,
         createdAt: req.user.createdAt,
         updatedAt: req.user.updatedAt,
       },

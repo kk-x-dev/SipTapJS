@@ -38,6 +38,14 @@ const protect = async (req, res, next) => {
       });
     }
 
+    // Block deactivated accounts
+    if (!user.isActive) {
+      return res.status(403).json({
+        success: false,
+        message: "Your account has been deactivated — contact admin",
+      });
+    }
+
     req.user = user;
     next();
   } catch (error) {
@@ -58,6 +66,30 @@ const protect = async (req, res, next) => {
       message: "Authentication error",
     });
   }
+};
+
+/**
+ * Authorize Middleware — Restricts route access to specific roles.
+ * Must be used after the protect middleware.
+ */
+export const authorize = (...roles) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Not authorized — no user profile found",
+      });
+    }
+
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: `Forbidden — role '${req.user.role}' is not authorized to access this resource`,
+      });
+    }
+
+    next();
+  };
 };
 
 export default protect;

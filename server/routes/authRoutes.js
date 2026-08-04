@@ -1,5 +1,5 @@
 import { Router } from "express";
-import protect from "../middleware/authMiddleware.js";
+import protect, { authorize } from "../middleware/authMiddleware.js";
 import {
   register,
   registerValidation,
@@ -13,12 +13,12 @@ import {
 const router = Router();
 
 // Public routes
-router.post("/register", registerValidation, register);
 router.post("/login", loginValidation, login);
 router.post("/refresh", refresh);
 router.post("/logout", logout);
 
 // Protected routes
+router.post("/register", protect, authorize("ADMIN"), registerValidation, register);
 router.get("/me", protect, getMe);
 
 export default router;

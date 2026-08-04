@@ -20,6 +20,22 @@ const userSchema = new mongoose.Schema(
       minlength: [6, "Password must be at least 6 characters"],
       select: false, // Never return password in queries by default
     },
+    role: {
+      type: String,
+      enum: {
+        values: ["ADMIN", "EMPLOYEE", "SELLER"],
+        message: "{VALUE} is not a valid role",
+      },
+      default: "EMPLOYEE",
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    isProfileComplete: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true, // Adds createdAt and updatedAt
