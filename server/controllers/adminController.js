@@ -95,3 +95,57 @@ export const registerUser = async (req, res, next) => {
     next(error);
   }
 };
+
+/**
+ * @desc    Admin deactivates a user account (Soft delete)
+ * @route   PATCH /api/admin/users/:id/deactivate
+ * @access  Private (Admin only)
+ */
+export const deactivateUser = async (req, res, next) => {
+  try {
+    // 1. Get userId from req.params.id
+    const { id: userId } = req.params;
+
+    // 2. Block if admin is deleting themselves
+    const currentAdminId = (req.user._id || req.user.id).toString();
+    if (currentAdminId === userId.toString()) {
+      return res.status(400).json({
+        success: false,
+        message: "Cannot delete your own account",
+      });
+    }
+
+    // 3. Find user by id → 404 if not found
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // 4. Block if already inactive
+    if (user.isActive === false) {
+      return res.status(400).json({
+        success: false,
+        message: "User already deactivated",
+      });
+    }
+
+    // 5. SOFT DELETE — do not hard delete
+    user.isActive = false;
+    user.deactivatedAt = Date.now();
+
+    // 6. Save user (no rollback needed if user.save fails)
+    await user.save();
+
+    // 7. Response
+    return res.status(200).json({
+      success: true,
+      message: "User deactivated successfully",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
