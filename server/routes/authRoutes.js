@@ -1,8 +1,6 @@
 import { Router } from "express";
-import protect, { authorize } from "../middleware/authMiddleware.js";
+import protect from "../middleware/authMiddleware.js";
 import {
-  register,
-  registerValidation,
   login,
   loginValidation,
   refresh,
@@ -18,7 +16,6 @@ router.post("/refresh", refresh);
 router.post("/logout", logout);
 
 // Protected routes
-router.post("/register", protect, authorize("ADMIN"), registerValidation, register);
 router.get("/me", protect, getMe);
 
 export default router;

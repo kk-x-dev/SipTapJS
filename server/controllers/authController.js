@@ -9,22 +9,6 @@ import {
 } from "../utils/generateTokens.js";
 
 // ── Validation rules ──
-export const registerValidation = [
-  body("email")
-    .isEmail()
-    .withMessage("Please provide a valid email address")
-    .normalizeEmail(),
-  body("password")
-    .isLength({ min: 6 })
-    .withMessage("Password must be at least 6 characters")
-    .matches(/\d/)
-    .withMessage("Password must contain at least one number"),
-  body("role")
-    .optional()
-    .isIn(["ADMIN", "EMPLOYEE", "SELLER"])
-    .withMessage("Role must be ADMIN, EMPLOYEE, or SELLER"),
-];
-
 export const loginValidation = [
   body("email")
     .isEmail()
@@ -33,66 +17,6 @@ export const loginValidation = [
   body("password").notEmpty().withMessage("Password is required"),
 ];
 
-/**
- * @desc    Register a new user (Admin-only creation)
- * @route   POST /api/auth/register
- * @access  Private (Admin only)
- */
-export const register = async (req, res, next) => {
-  try {
-    // Check for validation errors
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        success: false,
-        message: "Validation failed",
-        errors: errors.array().map((err) => ({
-          field: err.path,
-          message: err.msg,
-        })),
-      });
-    }
-
-    const { email, password, role } = req.body;
-
-    // Check if user already exists
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
-    if (existingUser) {
-      return res.status(409).json({
-        success: false,
-        message: "An account with this email already exists",
-      });
-    }
-
-    // Determine role (default to EMPLOYEE if not provided)
-    const finalRole = role || "EMPLOYEE";
-
-    // Admin profiles are considered complete by default, others need verification
-    const isProfileComplete = finalRole === "ADMIN";
-
-    // Create the user (password is hashed via pre-save hook)
-    const user = await User.create({
-      email,
-      password,
-      role: finalRole,
-      isProfileComplete,
-    });
-
-    res.status(201).json({
-      success: true,
-      message: "Account created successfully",
-      user: {
-        id: user._id,
-        email: user.email,
-        role: user.role,
-        isProfileComplete: user.isProfileComplete,
-        createdAt: user.createdAt,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
 
 /**
  * @desc    Login user & issue tokens
