@@ -6,6 +6,7 @@ import connectDB from "./config/db.js";
 import corsOptions from "./config/corsOptions.js";
 import authRoutes from "./routes/authRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import profileRoutes from "./routes/profileRoutes.js";
 import errorHandler from "./middleware/errorHandler.js";
 
 // ── Initialize Express ──
@@ -24,6 +25,7 @@ app.use(cookieParser());
 // ── API Routes ──
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/profile", profileRoutes);
 
 // ── Health Check ──
 app.get("/api/health", (req, res) => {

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import protect, { authorize } from "../middleware/authMiddleware.js";
+import checkProfileComplete from "../middleware/checkProfileComplete.js";
 import {
   registerUser,
   adminRegisterValidation,
@@ -8,8 +9,8 @@ import {
 
 const router = Router();
 
-// All admin routes require protect + authorize("ADMIN")
-router.use(protect, authorize("ADMIN"));
+// All admin routes require protect + authorize("ADMIN") + checkProfileComplete
+router.use(protect, authorize("ADMIN"), checkProfileComplete);
 
 // Register a new user
 router.post("/register", adminRegisterValidation, registerUser);
